@@ -1,3 +1,4 @@
+import os
 import numpy as np
 from src.cleaning import (load_raw, clean_orders, check_clean, split_orders,
                           flag_outliers, impute_train_test, MISS_COLS)
@@ -30,6 +31,7 @@ def md_table(rows):
     out += ["| " + " | ".join(str(r[c]) for c in cols) + " |" for r in rows]
     return "\n".join(out)
 
+os.makedirs("reports", exist_ok=True)
 with open("reports/partA_data_audit.md", "w") as f:
     f.write("# Part A: data audit\n\n## Cleaning log\n\n" + md_table(log) + "\n")
 print(md_table(log))
