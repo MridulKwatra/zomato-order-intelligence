@@ -32,6 +32,23 @@ def md_table(rows):
     return "\n".join(out)
 
 os.makedirs("reports", exist_ok=True)
+medians = {c: float(train[c].median()) for c in ["distance_km", "prep_time_min", "rider_load"]}
+mode_w = train["weather"].mode()[0]
+extra = f"""
+## Outlier flags and imputation (training-set statistics only)
+
+Cleaned row count: {len(clean)}. The split ({len(train)} train, {len(test)} test, stratified on cancelled, seed 42) was made before any statistic was computed.
+
+IQR fences for order_value_inr, learned on the training set only: lower {lo:.1f}, upper {hi:.1f}.
+
+| set | rows flagged is_value_outlier |
+|---|---|
+| train | {int(train.is_value_outlier.sum())} |
+| test | {int(test.is_value_outlier.sum())} |
+
+Flagged rows are kept, not removed or capped. Imputation values from the training set: medians {medians}, weather mode "{mode_w}". After imputation both sets have zero missing values. The test files were never used to compute a fence, median, mode, skewness or test statistic.
+"""
+os.makedirs("reports", exist_ok=True)
 with open("reports/partA_data_audit.md", "w") as f:
-    f.write("# Part A: data audit\n\n## Cleaning log\n\n" + md_table(log) + "\n")
+    f.write("# Part A: data audit\n\n## Cleaning log\n\n" + md_table(log) + "\n" + extra)
 print(md_table(log))
