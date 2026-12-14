@@ -2,11 +2,11 @@
 
 ## Task 1: problem framing
 
-Target: `delivery\_time\_min` (minutes). Problem type: supervised regression. Success metric: RMSE in minutes (also MAE and R-squared). Baseline: predict the training-set mean (53.917 min) for every order. Baseline test RMSE (reporting figure only): **14.750** min. Success criterion: the final model must reduce test RMSE by at least 30 percent, i.e. reach a test RMSE of at most **10.325** min.
+Target: `delivery\\\_time\\\_min` (minutes). Problem type: supervised regression. Success metric: RMSE in minutes (also MAE and R-squared). Baseline: predict the training-set mean (53.917 min) for every order. Baseline test RMSE (reporting figure only): **14.750** min. Success criterion: the final model must reduce test RMSE by at least 30 percent, i.e. reach a test RMSE of at most **10.325** min.
 
 ## Task 2: leakage register and feature design
 
-Features come from `src/features.py` (`build\_features` is the first step of every pipeline via `FunctionTransformer(build\_features, kw\_args={"freq\_counts": freq\_counts})`). The restaurant frequency counts use no target and are computed once on the whole training set; they then travel inside the pickled pipeline.
+Features come from `src/features.py` (`build\\\_features` is the first step of every pipeline via `FunctionTransformer(build\\\_features, kw\\\_args={"freq\\\_counts": freq\\\_counts})`). The restaurant frequency counts use no target and are computed once on the whole training set; they then travel inside the pickled pipeline.
 
 |column|decision|reason|
 |-|-|-|
@@ -133,7 +133,7 @@ XGBoost with early stopping on the same validation split (patience 30): best ite
 
 ## Task 6: validation protocol, tuning and experiment tracking
 
-Protocol: 5-fold CV (shuffled, seed 42) on the training set for every run; one 80/20 ETA validation split (seed 42) for every val\_rmse; the test set is used once, for the single chosen model. Exhaustive grid search: Ridge, Lasso, ElasticNet, kNN. Randomised search (20 configurations): XGBoost. `data\_version` (SHA-256 of data/train.csv): `00e17bb4d25310fac693d2bebc54a64cba72cacb88742595b17b18d3ea43919d`. The log has 28 rows.
+Protocol: 5-fold CV (shuffled, seed 42) on the training set for every run; one 80/20 ETA validation split (seed 42) for every val\_rmse; the test set is used once, for the single chosen model. Exhaustive grid search: Ridge, Lasso, ElasticNet, kNN. Randomised search (20 configurations): XGBoost. `data\\\_version` (SHA-256 of data/train.csv): `00e17bb4d25310fac693d2bebc54a64cba72cacb88742595b17b18d3ea43919d`. The log has 28 rows.
 
 Twelve best runs by CV RMSE:
 
@@ -152,7 +152,7 @@ Twelve best runs by CV RMSE:
 |xgb\_rs\_04|XGBRegressor|5.6496|0.1924|5.6355|
 |xgb\_rs\_17|XGBRegressor|5.6982|0.1816|5.7196|
 
-Chosen model: `lasso\_01` (Lasso), params {"alpha": 0.016681005372000592}.
+Chosen model: `lasso\\\_01` (Lasso), params {"alpha": 0.016681005372000592}.
 
 FINAL test RMSE **5.572**, MAE 4.153, R2 0.8573. Baseline RMSE 14.750; reduction **62.2%**; target of 30% MET.
 
@@ -183,7 +183,7 @@ Residual spread widens with distance across short, medium and long: **True**.
 
 ## Task 8: saved artefact
 
-`models/eta\_pipeline.joblib`: 0.00 MB, SHA-256 `572a377a12e78a5b9ba7a875ef9d89a410f4338f99dd9f56fca0ca09f7512c36`. Reloaded and used to predict the first five test rows: \[49.86, 58.85, 57.46, 37.57, 58.16]. Warning: a joblib/pickle file can run arbitrary code when loaded, so a model file must never be loaded from an untrusted source.
+`models/eta\\\_pipeline.joblib`: 0.00 MB, SHA-256 `572a377a12e78a5b9ba7a875ef9d89a410f4338f99dd9f56fca0ca09f7512c36`. Reloaded and used to predict the first five test rows: \[49.86, 58.85, 57.46, 37.57, 58.16]. Warning: a joblib/pickle file can run arbitrary code when loaded, so a model file must never be loaded from an untrusted source.
 
 
 
