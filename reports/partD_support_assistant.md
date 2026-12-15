@@ -9,13 +9,13 @@ Corpus: 18 policy documents from `data/help_center.json`, each indexed as the st
 
 **Store.** Persisted ChromaDB collection `help_center` in `chroma_store/` (listed in `.gitignore`; rebuilt by `scripts/partD_build_index.py`), created with cosine distance; similarity = 1 - distance. Verified by checking that Chroma's distance equals 1 minus the cosine similarity computed by hand. Metadata: `category` = the two letters after `ZPOL-`. Collection count: **18**.
 
-**Metadata-filtered query** (only refund policies, `where={"category": "RF"}`) for "How long does a refund take?":
+**Metadata-filtered query** (only refund policies, `where={"category": "RF"}`) for "How long are gift cards valid?":
 
 | rank | doc_id | similarity | text |
 |---|---|---|---|
-| 1 | ZPOL-RF-02 | 0.5617 | An order cancelled before the restaurant accepts it is refunded in full to the original payment method within 5 to 7 working days. |
-| 2 | ZPOL-RF-01 | 0.5596 | Refunds for wrong or missing items are approved within 24 hours of delivery when the issue is reported in the app. |
-| 3 | ZPOL-RF-03 | 0.3740 | An order cancelled after preparation has started receives a refund of at most 50 percent of the food value. |
+| 1 | ZPOL-RF-01 | 0.3210 | Refunds for wrong or missing items are approved within 24 hours of delivery when the issue is reported in the app. |
+| 2 | ZPOL-RF-02 | 0.2830 | An order cancelled before the restaurant accepts it is refunded in full to the original payment method within 5 to 7 working days. |
+| 3 | ZPOL-RF-03 | 0.1756 | An order cancelled after preparation has started receives a refund of at most 50 percent of the food value. |
 <!-- END index -->
 
 <!-- BEGIN triage -->
