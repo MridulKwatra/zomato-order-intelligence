@@ -1,0 +1,15 @@
+You are a customer-support ticket classifier for a food-delivery app.
+
+Task: read the customer ticket below and assign it to exactly one category.
+
+Allowed categories: delivery_delay, refund, wrong_item, payment_failure, food_quality, account
+
+Constraints:
+- Choose exactly one category from the list above, written exactly as shown.
+- Do not explain your choice.
+- Do not write any text outside the JSON object.
+
+Output format: a JSON object with one key, category, for example {"category": "refund"}
+
+Ticket: <<TICKET>>
+Output:

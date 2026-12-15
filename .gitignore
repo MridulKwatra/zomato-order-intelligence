@@ -1,7 +1,12 @@
+.venv/
+venv/
 __pycache__/
 *.pyc
-.venv/
 .ipynb_checkpoints/
 *.ipynb
-logs/
+*.png
+*.jpg
+*.zip
+.env
 chroma_store/
+logs/predictions.jsonl
