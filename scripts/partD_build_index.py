@@ -43,7 +43,7 @@ print(f"longest policy text {max_text} chars, longest indexed string {max_idx} c
 
 count = col.count()
 assert count == 18
-demo_q = "How long does a refund take?"
+demo_q = "How long are gift cards valid?"
 filt = query(col, emb, demo_q, n=3, category="RF")
 unfilt = query(col, emb, demo_q, n=3)
 assert all(category_of(i) == "RF" for i, _ in filt)
