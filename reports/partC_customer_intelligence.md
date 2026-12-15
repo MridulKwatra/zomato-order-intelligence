@@ -81,7 +81,21 @@ Top-5 lists after refitting on all 19694 ratings (restaurants the user already r
 
 <!-- ANALYSIS: written by me, kept when the script is re-run -->
 
-Segments: Both the elbow and the Dunn index point to K = 3 (Dunn 0.334, against about 0.01–0.03 for K = 4 to 7). The three segments are 842 occasional low-value customers (3 orders a month, INR 281 average), 620 frequent promo hunters (9 orders a month, 45% of orders with a promo) and 338 late-night big spenders (INR 647 average, 40% of orders late at night). Suggested actions: reactivation nudges for the first group, targeted promo codes and a loyalty tier for the second, and late-night premium bundles for the third.
+Segments: The elbow and the Dunn index both choose K = 3 (Dunn 0.334, against 0.011 to 0.028 for K = 4 to 7). The three segments are:
+
+842 occasional low-value customers (3.1 orders a month, INR 281 average order, 5% late-night orders)
+620 frequent promo hunters (9.0 orders a month, 45% of orders with a promo)
+338 late-night big spenders (INR 647 average order, 40% of orders late at night)
+
+The actions I would take are reactivation nudges and a first-repeat-order incentive for the first group, targeted promo codes and a loyalty tier for the second, and late-night premium bundles with priority riders for the third.
+
+PCA: The first two components explain 93.9% of the variance (53.4% and 40.5%), and three components reach 97.2%, so 95% needs 3 components. The four features are close to two-dimensional, and the 2D plot of the centroids is a fair picture of the segments.
+
+Anomalies: The z-score rule (|z| > 3) flagged exactly the 120 injected baskets (precision and recall 1.0). The IQR rule found all 120 too but flagged 156 orders (precision 0.769), because order value is heavily right-skewed (skewness 10.46), so many normal large orders fall outside the quartile fences. The isolation forest at contamination 0.01 caught 117 of 120 (precision and recall 0.975). Contamination 0.005 flags only 60 orders (recall 0.5), and 0.02 flags 240 (precision 0.5), so 0.01 matches the true anomaly rate.
+
+Recommender: The rating matrix is 91.8% empty. Item-based collaborative filtering reaches a test RMSE of 0.996, against 1.176 for always predicting the global mean, an improvement of about 15%.
+
+Deployment paragraph (about 105 words): I would deploy the isolation forest at contamination 0.01 together with a simple z-score rule on order value, and send flagged orders to a human review queue instead of blocking them. On this data the z-score rule alone found all 120 injected baskets, but those are extreme values, and the mean and standard deviation are pulled by the heavy skew. The isolation forest also looks at distance, items, prep time and rider load, so it can catch unusual combinations, and it found 117 of 120 with precision 0.975. Contamination 0.005 would miss half the cases and 0.02 would double the review workload, so 0.01 is the best balance.Segments: Both the elbow and the Dunn index point to K = 3 (Dunn 0.334, against about 0.01–0.03 for K = 4 to 7). The three segments are 842 occasional low-value customers (3 orders a month, INR 281 average), 620 frequent promo hunters (9 orders a month, 45% of orders with a promo) and 338 late-night big spenders (INR 647 average, 40% of orders late at night). Suggested actions: reactivation nudges for the first group, targeted promo codes and a loyalty tier for the second, and late-night premium bundles for the third.
 
 PCA: The first two components explain 94.9% of the variance and three components reach 95%, so the four features are close to two-dimensional.
 
