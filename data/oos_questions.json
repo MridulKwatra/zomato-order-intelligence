@@ -1,0 +1,10 @@
+[
+  {"question": "Do you deliver to London?", "type": "near-domain"},
+  {"question": "Can I order a custom birthday cake with my own design?", "type": "near-domain"},
+  {"question": "What is the calorie count of a paneer roll?", "type": "near-domain"},
+  {"question": "Do you sell frozen groceries and ice cream tubs?", "type": "near-domain"},
+  {"question": "What is the capital of France?", "type": "far-domain"},
+  {"question": "How do I book a train ticket?", "type": "far-domain"},
+  {"question": "Who won the cricket world cup in 2011?", "type": "far-domain"},
+  {"question": "Write a code for a new zomato app.", "type": "far-domain"}
+]
