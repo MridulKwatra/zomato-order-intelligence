@@ -1,0 +1,4 @@
+{
+ "threshold": 0.3,
+ "rule": "highest combined correct-behaviour rate, ties to the lower threshold"
+}
