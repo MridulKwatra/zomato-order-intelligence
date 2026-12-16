@@ -39,8 +39,11 @@ sims = pd.DataFrame(
 
 demo_q = golden[1]["question"]
 demo = answer(demo_q, threshold=best_t)
-refusal_demo = answer(oos[0]["question"], threshold=best_t)
+slipped = [(o["question"], s) for o, s in zip(oos, o_sim) if s >= best_t]      # out-of-scope questions that are NOT refused
+oos_demo = next(o for o, s in zip(oos, o_sim) if s < best_t)
+refusal_demo = answer(oos_demo["question"], threshold=best_t)
 assert refusal_demo["refused"] and refusal_demo["answer"] == REFUSAL
+print("out-of-scope questions that slip through at the chosen threshold:", [(q, round(float(s), 4)) for q, s in slipped])
 print("demo answer:", demo)
 print("refusal demo:", refusal_demo["answer"], round(refusal_demo["similarity"], 4))
 
@@ -58,6 +61,8 @@ Threshold sweep (answered = top similarity at or above the threshold; refused = 
 
 Chosen threshold: **{best_t:.2f}** (highest combined rate; ties go to the lower threshold). Saved in `experiments/partD_threshold.json`.
 
-Example (golden question, answered): "{demo_q}" gives "{demo['answer']}" (similarity {demo['similarity']:.3f}, retrieved {', '.join(demo['retrieved'])}, generator: {demo['backend']}). Example (refused): "{oos[0]['question']}" gives "{refusal_demo['answer']}" (similarity {refusal_demo['similarity']:.3f})."""
+Example (golden question, answered): "{demo_q}" gives "{demo['answer']}" (similarity {demo['similarity']:.3f}, retrieved {', '.join(demo['retrieved'])}, generator: {demo['backend']}). Example (refused): "{oos_demo['question']}" gives "{refusal_demo['answer']}" (similarity {refusal_demo['similarity']:.3f}).
+
+Out-of-scope questions that are **not** refused at the chosen threshold (their top similarity is at or above it): {'; '.join(f'"{q}" ({s:.3f})' for q, s in slipped) if slipped else 'none'}."""
 update_section(REPORT, "rag", body, TITLE)
 print("report section written: rag")
