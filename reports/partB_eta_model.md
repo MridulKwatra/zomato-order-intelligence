@@ -2,11 +2,11 @@
 
 ## Task 1: problem framing
 
-Target: `delivery\\\_time\\\_min` (minutes). Problem type: supervised regression. Success metric: RMSE in minutes (also MAE and R-squared). Baseline: predict the training-set mean (53.917 min) for every order. Baseline test RMSE (reporting figure only): **14.750** min. Success criterion: the final model must reduce test RMSE by at least 30 percent, i.e. reach a test RMSE of at most **10.325** min.
+Target: `delivery\\\\\\\_time\\\\\\\_min` (minutes). Problem type: supervised regression. Success metric: RMSE in minutes (also MAE and R-squared). Baseline: predict the training-set mean (53.917 min) for every order. Baseline test RMSE (reporting figure only): **14.750** min. Success criterion: the final model must reduce test RMSE by at least 30 percent, i.e. reach a test RMSE of at most **10.325** min.
 
 ## Task 2: leakage register and feature design
 
-Features come from `src/features.py` (`build\\\_features` is the first step of every pipeline via `FunctionTransformer(build\\\_features, kw\\\_args={"freq\\\_counts": freq\\\_counts})`). The restaurant frequency counts use no target and are computed once on the whole training set; they then travel inside the pickled pipeline.
+Features come from `src/features.py` (`build\\\\\\\_features` is the first step of every pipeline via `FunctionTransformer(build\\\\\\\_features, kw\\\\\\\_args={"freq\\\\\\\_counts": freq\\\\\\\_counts})`). The restaurant frequency counts use no target and are computed once on the whole training set; they then travel inside the pickled pipeline.
 
 |column|decision|reason|
 |-|-|-|
@@ -133,7 +133,7 @@ XGBoost with early stopping on the same validation split (patience 30): best ite
 
 ## Task 6: validation protocol, tuning and experiment tracking
 
-Protocol: 5-fold CV (shuffled, seed 42) on the training set for every run; one 80/20 ETA validation split (seed 42) for every val\_rmse; the test set is used once, for the single chosen model. Exhaustive grid search: Ridge, Lasso, ElasticNet, kNN. Randomised search (20 configurations): XGBoost. `data\\\_version` (SHA-256 of data/train.csv): `00e17bb4d25310fac693d2bebc54a64cba72cacb88742595b17b18d3ea43919d`. The log has 28 rows.
+Protocol: 5-fold CV (shuffled, seed 42) on the training set for every run; one 80/20 ETA validation split (seed 42) for every val\_rmse; the test set is used once, for the single chosen model. Exhaustive grid search: Ridge, Lasso, ElasticNet, kNN. Randomised search (20 configurations): XGBoost. `data\\\\\\\_version` (SHA-256 of data/train.csv): `00e17bb4d25310fac693d2bebc54a64cba72cacb88742595b17b18d3ea43919d`. The log has 28 rows.
 
 Twelve best runs by CV RMSE:
 
@@ -152,7 +152,7 @@ Twelve best runs by CV RMSE:
 |xgb\_rs\_04|XGBRegressor|5.6496|0.1924|5.6355|
 |xgb\_rs\_17|XGBRegressor|5.6982|0.1816|5.7196|
 
-Chosen model: `lasso\\\_01` (Lasso), params {"alpha": 0.016681005372000592}.
+Chosen model: `lasso\\\\\\\_01` (Lasso), params {"alpha": 0.016681005372000592}.
 
 FINAL test RMSE **5.572**, MAE 4.153, R2 0.8573. Baseline RMSE 14.750; reduction **62.2%**; target of 30% MET.
 
@@ -183,20 +183,25 @@ Residual spread widens with distance across short, medium and long: **True**.
 
 ## Task 8: saved artefact
 
-`models/eta\\\_pipeline.joblib`: 0.00 MB, SHA-256 `572a377a12e78a5b9ba7a875ef9d89a410f4338f99dd9f56fca0ca09f7512c36`. Reloaded and used to predict the first five test rows: \[49.86, 58.85, 57.46, 37.57, 58.16]. Warning: a joblib/pickle file can run arbitrary code when loaded, so a model file must never be loaded from an untrusted source.
+`models/eta\\\\\\\_pipeline.joblib`: 0.00 MB, SHA-256 `572a377a12e78a5b9ba7a875ef9d89a410f4338f99dd9f56fca0ca09f7512c36`. Reloaded and used to predict the first five test rows: \[49.86, 58.85, 57.46, 37.57, 58.16]. Warning: a joblib/pickle file can run arbitrary code when loaded, so a model file must never be loaded from an untrusted source.
 
 
 
 <!-- ANALYSIS: written by me, kept when the script is re-run -->
 
-\## My analysis
-**Why impurity and permutation importance can disagree.** Impurity importance measures how much each feature reduced error inside the trees while they were being built on the training data. It can favour features with many possible split points, and it shares credit between correlated features (here distance_km and dist_x_rain). Permutation importance shuffles one feature on held-out data and measures how much the error rises, so it reflects what the model needs at prediction time, but correlated features can still hide each other because the model leans on the unshuffled copy. By impurity, distance_km dominates (about 0.69 of the total), followed by avg_prep_min (0.13), dist_x_rain (0.06), rider_load (0.03) and is_peak (0.02). [Compare with your permutation top five from the Task 5 table: which features appear in both lists, and which differ?]
 
-**Out-of-bag R-squared versus validation R-squared.** The random forest's out-of-bag R-squared was 0.836, its R-squared on the 20% validation split was 0.834 and on the test set 0.830. All three are within about 0.006 of each other. The out-of-bag score is honest because every tree is scored on rows it did not see, so a close match with the validation split means the forest is not overfitting, and the validation split is a fair stand-in for new orders. [Add one sentence comparing the forest with the Lasso: the Lasso reached a lower RMSE than every XGBoost run in the Task 6 table, so check that and say whether the tree models added anything.]
+
+\## My analysis
+
+
+**Why impurity and permutation importance can disagree.** Impurity importance measures how much each feature reduced error inside the trees while they were being built on the training data. It can favour features with many possible split points, and it shares credit between correlated features (here distance\_km and dist\_x\_rain). Permutation importance shuffles one feature on held-out data and measures how much the error rises, so it reflects what the model needs at prediction time, but correlated features can still hide each other because the model leans on the unshuffled copy. By impurity, distance\_km dominates (about 0.69 of the total), followed by avg\_prep\_min (0.13), dist\_x\_rain (0.06), rider\_load (0.03) and is\_peak (0.02). \[Compare with your permutation top five from the Task 5 table: which features appear in both lists, and which differ?]
+
+**Out-of-bag R-squared versus validation R-squared.** The random forest's out-of-bag R-squared was 0.836, its R-squared on the 20% validation split was 0.834 and on the test set 0.830. All three are within about 0.006 of each other. The out-of-bag score is honest because every tree is scored on rows it did not see, so a close match with the validation split means the forest is not overfitting, and the validation split is a fair stand-in for new orders. \[Add one sentence comparing the forest with the Lasso: the Lasso reached a lower RMSE than every XGBoost run in the Task 6 table, so check that and say whether the tree models added anything.]
 
 **What the error pattern means for presenting the estimate.** On the test set the residual standard deviation grows with distance: 4.35 minutes for short orders (up to 3 km), 4.95 for medium (3 to 6 km) and 5.94 for long orders (over 6 km). Longer trips have more things that can go wrong, so the app should not show one exact time. It should show a range whose width grows with distance, for example a narrow window for short orders and a wider one for long orders. Orders with a missing distance had an RMSE of about 14.07 minutes, which is almost as bad as the baseline of 14.75. When distance is missing, the pipeline fills in the training median (3.56 km), and distance is the strongest driver of delivery time, so the model is effectively guessing. For those orders the app should show a wide range or ask for the address again, and the missing distance should be fixed upstream. By city, Pune had the highest RMSE (about 6.2 against 5.3 to 5.4 elsewhere). The data were generated with no city effect, so this is most likely chance with only 473 test orders, and not a real difference.
 
 **Limitations.** The model is least reliable for orders with a missing distance and for long-distance orders, and the data are synthetic and cover only January to April, so real traffic, riders and restaurant behaviour are not represented. The final test RMSE of about 5.6 minutes is mostly random noise that the available features cannot explain, so the estimate should be described as a typical figure and not a guarantee.
+
 
 
 \### Why Lasso can zero coefficients and Ridge cannot
