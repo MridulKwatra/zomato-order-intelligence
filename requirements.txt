@@ -1,0 +1,18 @@
+# Pinned to the versions the saved models were built and tested with (Python 3.12 or 3.13).
+# The Dockerfile installs these with --extra-index-url https://download.pytorch.org/whl/cpu so that torch is the small CPU build.
+numpy==2.4.6
+pandas==2.2.3
+scipy==1.16.3
+scikit-learn==1.6.1
+imbalanced-learn==0.14.2
+xgboost==3.0.5
+shap==0.49.1
+joblib==1.6.0
+torch==2.14.1
+transformers==5.24.1
+sentence-transformers==5.7.0
+chromadb==1.5.9
+fastapi==0.165.0
+uvicorn==0.55.0
+httpx==0.29.0
+pydantic==2.14.4
