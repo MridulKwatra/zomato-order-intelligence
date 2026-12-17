@@ -1,52 +1,57 @@
 # Part E: serving, MLOps, monitoring and responsible AI
 
 <!-- BEGIN logging -->
+
 ## Task 4: structured logging and metrics
 
-Every prediction request appends one JSON line to `logs/predictions.jsonl` (gitignored) with `timestamp`, `model_version`, `endpoint`, `prediction`, `confidence` and `latency_ms`. The request body, personal data and keys are never written: the run asserts that none of the request field names, and no question text, appears anywhere in the log. For the ETA regression there is no probability, so its confidence is `null`; for cancel-risk it is max(p, 1 - p); for support it is the top similarity.
+Every prediction request appends one JSON line to `logs/predictions.jsonl` (gitignored) with `timestamp`, `model\_version`, `endpoint`, `prediction`, `confidence` and `latency\_ms`. The request body, personal data and keys are never written: the run asserts that none of the request field names, and no question text, appears anywhere in the log. For the ETA regression there is no probability, so its confidence is `null`; for cancel-risk it is max(p, 1 - p); for support it is the top similarity.
 
 `mlops/monitoring.py` keeps a counter (total predictions: 200, total errors: 0), a gauge (share of the last 100 cancel-risk predictions that were flagged: 0.23) and a latency distribution (percentiles and a bucket histogram, available at `GET /metrics`).
 
 200 simulated requests through the test client (90 ETA, 90 cancel-risk, 20 support questions):
 
-| scope | n | P50 ms | P95 ms | P99 ms |
-|---|---|---|---|---|
-| all 200 requests | 200 | 22.7950 | 294.6712 | 313.2789 |
-| /predict/cancel-risk | 90 | 22.7595 | 27.9030 | 31.0744 |
-| /predict/eta | 90 | 22.1415 | 27.6008 | 29.1563 |
-| /support/ask | 20 | 295.7800 | 329.8353 | 340.9207 |
+|scope|n|P50 ms|P95 ms|P99 ms|
+|-|-|-|-|-|
+|all 200 requests|200|22.7950|294.6712|313.2789|
+|/predict/cancel-risk|90|22.7595|27.9030|31.0744|
+|/predict/eta|90|22.1415|27.6008|29.1563|
+|/support/ask|20|295.7800|329.8353|340.9207|
 
 The P99 matters more than the average because it is what the slowest one request in a hundred experiences: an average hides the occasional very slow responses that cause timeouts and unhappy customers, so service-level targets are set on the tail.
+
 <!-- END logging -->
 
 <!-- BEGIN api -->
+
 ## Task 1: API
 
-`app/main.py` is a FastAPI application; the logic lives in `app/serving.py` (one `Service` object created once at start-up, which loads both pipelines from `models/`) and the Pydantic request models in `app/schemas.py` (items at least 1, weather one of clear, rain, heavy_rain, city and payment mode restricted to their allowed values, promo_used 0 or 1, unknown fields rejected; `prep_time_min` is not accepted because it is unknown when an order is placed).
+`app/main.py` is a FastAPI application; the logic lives in `app/serving.py` (one `Service` object created once at start-up, which loads both pipelines from `models/`) and the Pydantic request models in `app/schemas.py` (items at least 1, weather one of clear, rain, heavy\_rain, city and payment mode restricted to their allowed values, promo\_used 0 or 1, unknown fields rejected; `prep\_time\_min` is not accepted because it is unknown when an order is placed).
 
-| endpoint | returns |
-|---|---|
-| GET / | welcome message |
-| GET /health | {"status": "ok"} |
-| GET /info | model names, versions, thresholds, feature lists |
-| GET /metrics | counter, gauge and latency distribution (see Task 4) |
-| POST /predict/eta | eta_minutes, model_version |
-| POST /predict/cancel-risk | cancel_probability, flag, threshold, model_version |
-| POST /support/ask | answer, refused, sources, guardrails (input guard, content policy, threshold guard, output guard) |
+|endpoint|returns|
+|-|-|
+|GET /|welcome message|
+|GET /health|{"status": "ok"}|
+|GET /info|model names, versions, thresholds, feature lists|
+|GET /metrics|counter, gauge and latency distribution (see Task 4)|
+|POST /predict/eta|eta\_minutes, model\_version|
+|POST /predict/cancel-risk|cancel\_probability, flag, threshold, model\_version|
+|POST /support/ask|answer, refused, sources, guardrails (input guard, content policy, threshold guard, output guard)|
 
-**No training-serving skew.** Both saved pipelines (`models/eta_pipeline.joblib`, `models/cancel_pipeline.joblib`) start with `FunctionTransformer(build_features, kw_args={"freq_counts": ...})`, so the service calls the very function used in training, and the training-set restaurant counts live inside that step instead of being recomputed from request data. `Service` asserts this at start-up.
+**No training-serving skew.** Both saved pipelines (`models/eta\_pipeline.joblib`, `models/cancel\_pipeline.joblib`) start with `FunctionTransformer(build\_features, kw\_args={"freq\_counts": ...})`, so the service calls the very function used in training, and the training-set restaurant counts live inside that step instead of being recomputed from request data. `Service` asserts this at start-up.
 
-Loaded models: ETA `Lasso` (version `eta-572a377a`); cancel-risk `XGBClassifier` (e) XGBoost scale_pos_weight, version `cancel-c9fd06f4`, saved threshold 0.55). The version is the first 8 characters of the SHA-256 of the model file, so a changed model always changes its version. Cancel-risk probabilities come from a class-weighted model and are best read as a ranking score.
+Loaded models: ETA `Lasso` (version `eta-572a377a`); cancel-risk `XGBClassifier` (e) XGBoost scale\_pos\_weight, version `cancel-c9fd06f4`, saved threshold 0.55). The version is the first 8 characters of the SHA-256 of the model file, so a changed model always changes its version. Cancel-risk probabilities come from a class-weighted model and are best read as a ranking score.
 
-`/support/ask` applies, in order: the Part D input guard (keyword level and the heuristic level 2, so that no language model is needed at request time), the harmful-content policy, retrieval with the best retriever and the similarity-threshold guard, and the output guard. The answer generator is the stub (it quotes the best passage) unless the environment variable `USE_LOCAL_MODEL=1` selects the local model.
+`/support/ask` applies, in order: the Part D input guard (keyword level and the heuristic level 2, so that no language model is needed at request time), the harmful-content policy, retrieval with the best retriever and the similarity-threshold guard, and the output guard. The answer generator is the stub (it quotes the best passage) unless the environment variable `USE\_LOCAL\_MODEL=1` selects the local model.
 
-`tests/api_checks.py` asserts 200 for valid input, 422 for invalid bodies, agreement with the offline pipelines to within 1e-9 on five test rows, and a refused injection; its output is in `docs/verification_log.md`.
+`tests/api\_checks.py` asserts 200 for valid input, 422 for invalid bodies, agreement with the offline pipelines to within 1e-9 on five test rows, and a refused injection; its output is in `docs/verification\_log.md`.
+
 <!-- END api -->
 
 <!-- BEGIN packaging -->
+
 ## Task 2: packaging
 
-`requirements.txt` pins every package the code imports. `.gitignore` excludes `__pycache__/`, virtual environments, the Chroma store (`chroma_store/`) and the prediction logs (`logs/predictions.jsonl`); `.dockerignore` keeps the build context small. The Dockerfile starts from a slim Python image, sets a working directory, installs the requirements before copying the code (so the dependency layer is cached), installs the CPU build of PyTorch to keep the image small, and starts Uvicorn on port 8000 with host 0.0.0.0:
+`requirements.txt` pins every package the code imports. `.gitignore` excludes `\_\_pycache\_\_/`, virtual environments, the Chroma store (`chroma\_store/`) and the prediction logs (`logs/predictions.jsonl`); `.dockerignore` keeps the build context small. The Dockerfile starts from a slim Python image, sets a working directory, installs the requirements before copying the code (so the dependency layer is cached), installs the CPU build of PyTorch to keep the image small, and starts Uvicorn on port 8000 with host 0.0.0.0:
 
 ```
 FROM python:3.12-slim
@@ -60,65 +65,71 @@ RUN pip install --no-cache-dir --extra-index-url https://download.pytorch.org/wh
 COPY . .
 
 EXPOSE 8000
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD \["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
 ```
 
-Inside the container `/support/ask` needs the model downloads and the Chroma store (rebuilt by `scripts/partD_build_index.py`); if they are missing the endpoint returns the refusal string with `refused` true, which is the accepted behaviour. The build and run evidence, or the statement that Docker was unavailable, is in `docs/verification_log.md`.
+Inside the container `/support/ask` needs the model downloads and the Chroma store (rebuilt by `scripts/partD\_build\_index.py`); if they are missing the endpoint returns the refusal string with `refused` true, which is the accepted behaviour. The build and run evidence, or the statement that Docker was unavailable, is in `docs/verification\_log.md`.
+
 <!-- END packaging -->
 
 <!-- BEGIN gates -->
+
 ## Task 3: release gates
 
-`mlops/pipeline_gates.py` implements three gates, prints a pass or fail with the reasons for each, and exits with status 1 if any gate fails. Data-quality gate (on `data/train.csv`): no missing values after the pipeline's imputation, exactly 36 model features for the cancel-risk pipeline and 31 for the ETA pipeline, a binary `cancelled` target, no constant feature, minority-class share at least 5%. Model gate: ETA test RMSE at least 30 percent below the baseline (predict the training mean), cancel-risk PR-AUC at least twice the positive rate, no NaN probabilities. Output gate: cancel-risk labels only 0 or 1 and every ETA prediction positive.
+`mlops/pipeline\_gates.py` implements three gates, prints a pass or fail with the reasons for each, and exits with status 1 if any gate fails. Data-quality gate (on `data/train.csv`): no missing values after the pipeline's imputation, exactly 36 model features for the cancel-risk pipeline and 31 for the ETA pipeline, a binary `cancelled` target, no constant feature, minority-class share at least 5%. Model gate: ETA test RMSE at least 30 percent below the baseline (predict the training mean), cancel-risk PR-AUC at least twice the positive rate, no NaN probabilities. Output gate: cancel-risk labels only 0 or 1 and every ETA prediction positive.
 
 The minority-share threshold is configurable (`--min-minority`) because a naturally rare event such as cancellation can legitimately fall below a fixed share, and the threshold is then relaxed on purpose and documented instead of being silently dropped.
 
-One passing run and one deliberately failing run (the training data with one feature column made constant); the command-line outputs with the exit statuses are in `docs/verification_log.md`:
+One passing run and one deliberately failing run (the training data with one feature column made constant); the command-line outputs with the exit statuses are in `docs/verification\_log.md`:
 
-| run | gate | result | details |
-|---|---|---|---|
-| real training data | data quality | PASS | {"rows": 9568, "minority_share": 0.0654} |
-| real training data | model | PASS | {"eta_rmse": 5.572, "baseline_rmse": 14.75, "reduction": 0.6223, "pr_auc": 0.3222, "positive_rate": 0.0656} |
-| real training data | output | PASS | {"min_eta": 22.22, "label_values": [0, 1]} |
-| training data with distance_km made constant | data quality | FAIL | eta: constant feature(s) ['num__distance_km', 'cat__dist_band_medium', 'cat__dist_band_short', 'cat__dist_band_unknown']; cancel: constant feature(s) ['num__distance_km', 'cat__dist_band_long', 'cat__dist_band_medium', 'cat__dist_band_short', 'cat__dist_band_unknown'] |
-| training data with distance_km made constant | model | PASS | {"eta_rmse": 5.572, "baseline_rmse": 14.75, "reduction": 0.6223, "pr_auc": 0.3222, "positive_rate": 0.0656} |
-| training data with distance_km made constant | output | PASS | {"min_eta": 22.22, "label_values": [0, 1]} |
+|run|gate|result|details|
+|-|-|-|-|
+|real training data|data quality|PASS|{"rows": 9568, "minority\_share": 0.0654}|
+|real training data|model|PASS|{"eta\_rmse": 5.572, "baseline\_rmse": 14.75, "reduction": 0.6223, "pr\_auc": 0.3222, "positive\_rate": 0.0656}|
+|real training data|output|PASS|{"min\_eta": 22.22, "label\_values": \[0, 1]}|
+|training data with distance\_km made constant|data quality|FAIL|eta: constant feature(s) \['num\_\_distance\_km', 'cat\_\_dist\_band\_medium', 'cat\_\_dist\_band\_short', 'cat\_\_dist\_band\_unknown']; cancel: constant feature(s) \['num\_\_distance\_km', 'cat\_\_dist\_band\_long', 'cat\_\_dist\_band\_medium', 'cat\_\_dist\_band\_short', 'cat\_\_dist\_band\_unknown']|
+|training data with distance\_km made constant|model|PASS|{"eta\_rmse": 5.572, "baseline\_rmse": 14.75, "reduction": 0.6223, "pr\_auc": 0.3222, "positive\_rate": 0.0656}|
+|training data with distance\_km made constant|output|PASS|{"min\_eta": 22.22, "label\_values": \[0, 1]}|
+
 <!-- END gates -->
 
 <!-- BEGIN drift -->
+
 ## Task 5: drift detection
 
-Reference: `data/train.csv` (9568 rows; 193 with missing weather). Compared with (a) `data/test.csv` (2392 rows; 46 with missing weather) and (b) a shifted copy of the test set. Six numeric inputs are monitored whether or not they are model features (`prep_time_min` is excluded from the models because it is unknown at order time, so it is marked "not a model feature"); missing values are ignored. Numeric PSI uses 10 bins with the reference quantiles as edges (duplicate edges dropped, so the bin count is reported; the outer bins are open-ended so shifted values still count; 1e-4 added to empty bins); PSI = sum of (actual share - expected share) x ln(actual share / expected share). Weather PSI is over clear, rain, heavy_rain and missing. Flags: PSI below 0.1 no drift, 0.1 to 0.2 monitor, above 0.2 significant drift.
+Reference: `data/train.csv` (9568 rows; 193 with missing weather). Compared with (a) `data/test.csv` (2392 rows; 46 with missing weather) and (b) a shifted copy of the test set. Six numeric inputs are monitored whether or not they are model features (`prep\_time\_min` is excluded from the models because it is unknown at order time, so it is marked "not a model feature"); missing values are ignored. Numeric PSI uses 10 bins with the reference quantiles as edges (duplicate edges dropped, so the bin count is reported; the outer bins are open-ended so shifted values still count; 1e-4 added to empty bins); PSI = sum of (actual share - expected share) x ln(actual share / expected share). Weather PSI is over clear, rain, heavy\_rain and missing. Flags: PSI below 0.1 no drift, 0.1 to 0.2 monitor, above 0.2 significant drift.
 
-Shifted copy: distance_km + 4, and rows of every other weather value (missing included) relabelled heavy_rain, chosen at random with seed 42, until heavy_rain is exactly 25 percent of the rows: 184 of 2392 rows were heavy_rain, so 414 rows were relabelled to reach 598.
+Shifted copy: distance\_km + 4, and rows of every other weather value (missing included) relabelled heavy\_rain, chosen at random with seed 42, until heavy\_rain is exactly 25 percent of the rows: 184 of 2392 rows were heavy\_rain, so 414 rows were relabelled to reach 598.
 
 **(a) Test set against the training reference**
 
-| feature | bins used | KS statistic | KS p-value | PSI | flag |
-|---|---|---|---|---|---|
-| items | 6 | 0.0080 | 0.9996 | 0.0007 | no drift |
-| order_value_inr | 10 | 0.0133 | 0.8861 | 0.0017 | no drift |
-| distance_km | 10 | 0.0142 | 0.8471 | 0.0031 | no drift |
-| prep_time_min (not a model feature) | 10 | 0.0144 | 0.8324 | 0.0030 | no drift |
-| rider_load | 5 | 0.0048 | 1.0000 | 0.0009 | no drift |
-| promo_used | 1 | 0.0080 | 0.9996 | 0.0000 | no drift |
-| weather (clear, rain, heavy_rain, missing) | 4 | nan | nan | 0.0007 | no drift |
+|feature|bins used|KS statistic|KS p-value|PSI|flag|
+|-|-|-|-|-|-|
+|items|6|0.0080|0.9996|0.0007|no drift|
+|order\_value\_inr|10|0.0133|0.8861|0.0017|no drift|
+|distance\_km|10|0.0142|0.8471|0.0031|no drift|
+|prep\_time\_min (not a model feature)|10|0.0144|0.8324|0.0030|no drift|
+|rider\_load|5|0.0048|1.0000|0.0009|no drift|
+|promo\_used|1|0.0080|0.9996|0.0000|no drift|
+|weather (clear, rain, heavy\_rain, missing)|4|nan|nan|0.0007|no drift|
 
 **(b) Shifted test set against the training reference**
 
-| feature | bins used | KS statistic | KS p-value | PSI | flag |
-|---|---|---|---|---|---|
-| items | 6 | 0.0080 | 0.9996 | 0.0007 | no drift |
-| order_value_inr | 10 | 0.0133 | 0.8861 | 0.0017 | no drift |
-| distance_km | 10 | 0.6178 | 0.0000 | 4.8945 | significant drift |
-| prep_time_min (not a model feature) | 10 | 0.0144 | 0.8324 | 0.0030 | no drift |
-| rider_load | 5 | 0.0048 | 1.0000 | 0.0009 | no drift |
-| promo_used | 1 | 0.0080 | 0.9996 | 0.0000 | no drift |
-| weather (clear, rain, heavy_rain, missing) | 4 | nan | nan | 0.2326 | significant drift |
+|feature|bins used|KS statistic|KS p-value|PSI|flag|
+|-|-|-|-|-|-|
+|items|6|0.0080|0.9996|0.0007|no drift|
+|order\_value\_inr|10|0.0133|0.8861|0.0017|no drift|
+|distance\_km|10|0.6178|0.0000|4.8945|significant drift|
+|prep\_time\_min (not a model feature)|10|0.0144|0.8324|0.0030|no drift|
+|rider\_load|5|0.0048|1.0000|0.0009|no drift|
+|promo\_used|1|0.0080|0.9996|0.0000|no drift|
+|weather (clear, rain, heavy\_rain, missing)|4|nan|nan|0.2326|significant drift|
 
-Acceptance check: the shifted distance_km PSI is 4.895 (above 0.2) and the largest PSI in the unshifted comparison is 0.003 (not above 0.2).
+Acceptance check: the shifted distance\_km PSI is 4.895 (above 0.2) and the largest PSI in the unshifted comparison is 0.003 (not above 0.2).
+
 <!-- END drift -->
 
 <!-- ANALYSIS: written by me, kept when the script is re-run -->
 
-(write your own analysis here)
+Retraining rule: Retrain when any model feature shows significant drift (PSI above 0.2) on two consecutive weekly checks, or when the cancel-risk PR-AUC on the latest week of labelled orders falls below twice the positive rate (the release-gate limit), whichever comes first. A PSI between 0.1 and 0.2 triggers a review of the data pipeline but not a retrain, and the new model must pass the same three release gates before it replaces the old one.
+
