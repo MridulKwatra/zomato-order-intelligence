@@ -85,6 +85,40 @@ One passing run and one deliberately failing run (the training data with one fea
 | training data with distance_km made constant | output | PASS | {"min_eta": 22.22, "label_values": [0, 1]} |
 <!-- END gates -->
 
+<!-- BEGIN drift -->
+## Task 5: drift detection
+
+Reference: `data/train.csv` (9568 rows; 193 with missing weather). Compared with (a) `data/test.csv` (2392 rows; 46 with missing weather) and (b) a shifted copy of the test set. Six numeric inputs are monitored whether or not they are model features (`prep_time_min` is excluded from the models because it is unknown at order time, so it is marked "not a model feature"); missing values are ignored. Numeric PSI uses 10 bins with the reference quantiles as edges (duplicate edges dropped, so the bin count is reported; the outer bins are open-ended so shifted values still count; 1e-4 added to empty bins); PSI = sum of (actual share - expected share) x ln(actual share / expected share). Weather PSI is over clear, rain, heavy_rain and missing. Flags: PSI below 0.1 no drift, 0.1 to 0.2 monitor, above 0.2 significant drift.
+
+Shifted copy: distance_km + 4, and rows of every other weather value (missing included) relabelled heavy_rain, chosen at random with seed 42, until heavy_rain is exactly 25 percent of the rows: 184 of 2392 rows were heavy_rain, so 414 rows were relabelled to reach 598.
+
+**(a) Test set against the training reference**
+
+| feature | bins used | KS statistic | KS p-value | PSI | flag |
+|---|---|---|---|---|---|
+| items | 6 | 0.0080 | 0.9996 | 0.0007 | no drift |
+| order_value_inr | 10 | 0.0133 | 0.8861 | 0.0017 | no drift |
+| distance_km | 10 | 0.0142 | 0.8471 | 0.0031 | no drift |
+| prep_time_min (not a model feature) | 10 | 0.0144 | 0.8324 | 0.0030 | no drift |
+| rider_load | 5 | 0.0048 | 1.0000 | 0.0009 | no drift |
+| promo_used | 1 | 0.0080 | 0.9996 | 0.0000 | no drift |
+| weather (clear, rain, heavy_rain, missing) | 4 | nan | nan | 0.0007 | no drift |
+
+**(b) Shifted test set against the training reference**
+
+| feature | bins used | KS statistic | KS p-value | PSI | flag |
+|---|---|---|---|---|---|
+| items | 6 | 0.0080 | 0.9996 | 0.0007 | no drift |
+| order_value_inr | 10 | 0.0133 | 0.8861 | 0.0017 | no drift |
+| distance_km | 10 | 0.6178 | 0.0000 | 4.8945 | significant drift |
+| prep_time_min (not a model feature) | 10 | 0.0144 | 0.8324 | 0.0030 | no drift |
+| rider_load | 5 | 0.0048 | 1.0000 | 0.0009 | no drift |
+| promo_used | 1 | 0.0080 | 0.9996 | 0.0000 | no drift |
+| weather (clear, rain, heavy_rain, missing) | 4 | nan | nan | 0.2326 | significant drift |
+
+Acceptance check: the shifted distance_km PSI is 4.895 (above 0.2) and the largest PSI in the unshifted comparison is 0.003 (not above 0.2).
+<!-- END drift -->
+
 <!-- ANALYSIS: written by me, kept when the script is re-run -->
 
 (write your own analysis here)
