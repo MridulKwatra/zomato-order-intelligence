@@ -129,6 +129,89 @@ Acceptance check: the shifted distance\_km PSI is 4.895 (above 0.2) and the larg
 
 <!-- END drift -->
 
+<!-- BEGIN fairness -->
+## Task 6 (i): fairness by city
+
+Cancel-risk flag at the saved threshold (0.55) on the test set (2392 orders; 157 cancellations in total). Selection rate = share of orders flagged; TPR = share of real cancellations that are flagged; FPR = share of non-cancelled orders that are flagged.
+
+| city | orders | positives | selection rate | TPR | FPR | precision |
+|---|---|---|---|---|---|---|
+| Bengaluru | 518 | 33 | 0.2143 | 0.6667 | 0.1835 | 0.1982 |
+| Delhi | 450 | 25 | 0.1867 | 0.6000 | 0.1624 | 0.1786 |
+| Hyderabad | 426 | 29 | 0.1878 | 0.6552 | 0.1537 | 0.2375 |
+| Mumbai | 525 | 29 | 0.2419 | 0.7241 | 0.2137 | 0.1654 |
+| Pune | 473 | 41 | 0.1924 | 0.5854 | 0.1551 | 0.2637 |
+
+| measure | value |
+|---|---|
+| demographic parity difference (largest minus smallest selection rate) | 0.0552 |
+| equal-opportunity difference (largest minus smallest TPR) | 0.1388 |
+| selection ratio (smallest selection rate / largest) | 0.772 (flagged: below 0.80) |
+
+The number of positives per city ranges from 25 to 41, so every TPR above rests on very few cases and a difference of a few points is well within noise.
+<!-- END fairness -->
+
+<!-- BEGIN privacy -->
+## Task 6 (ii): privacy classification
+
+Every column of the six generated CSV files and every key of the two JSON files (38 entries; the run asserts that none is missing). The data are synthetic, so the classification describes how the same columns would be treated in a real deployment. Counts: non-identifying: 21, quasi-identifier: 11, direct identifier: 6.
+
+| file | column / key | class | decision and reason |
+|---|---|---|---|
+| orders.csv | order_id | direct identifier | unique record key: never written to prediction logs |
+| orders.csv | customer_id | direct identifier | stable person-level key: drop from logs and model inputs; pseudonymise if a join is unavoidable |
+| orders.csv | restaurant_id | non-identifying | identifies a business, not a person: keep |
+| orders.csv | order_ts | quasi-identifier | exact time plus city can single out an order: keep in the data, coarsen to the hour if shared |
+| orders.csv | city | quasi-identifier | coarse location: keep, never combined with finer location in shared data |
+| orders.csv | items | non-identifying | keep |
+| orders.csv | order_value_inr | quasi-identifier | unusual basket values can single out an order: keep, bucket if shared |
+| orders.csv | distance_km | quasi-identifier | with city and restaurant it narrows down a home location: keep, bucket if shared |
+| orders.csv | prep_time_min | non-identifying | keep (not used by the models) |
+| orders.csv | rider_load | non-identifying | keep |
+| orders.csv | weather | non-identifying | keep |
+| orders.csv | payment_mode | non-identifying | category only, no card or account details: keep |
+| orders.csv | promo_used | non-identifying | keep |
+| orders.csv | delivery_time_min | non-identifying | keep (ETA target) |
+| orders.csv | cancelled | non-identifying | keep (cancel-risk target) |
+| orders.csv | refund_issued | non-identifying | keep |
+| customers.csv | customer_id | direct identifier | person-level key: drop or pseudonymise in anything shared |
+| customers.csv | city | quasi-identifier | coarse location: keep |
+| customers.csv | monthly_orders | quasi-identifier | behavioural aggregate: together with the other three it is a fingerprint, so aggregate or bucket before sharing |
+| customers.csv | avg_order_value_inr | quasi-identifier | behavioural aggregate: bucket before sharing |
+| customers.csv | promo_share | quasi-identifier | behavioural aggregate: bucket before sharing |
+| customers.csv | late_night_share | quasi-identifier | reveals daily habits: bucket before sharing |
+| restaurants.csv | restaurant_id | non-identifying | business key: keep |
+| restaurants.csv | cuisine | non-identifying | keep |
+| restaurants.csv | rating | non-identifying | keep |
+| restaurants.csv | avg_prep_min | non-identifying | keep |
+| restaurants.csv | price_tier | non-identifying | keep |
+| interactions.csv | user_id | direct identifier | persistent panel key for a person: pseudonymise or drop in anything shared |
+| interactions.csv | restaurant_id | non-identifying | business key: keep |
+| interactions.csv | rating | quasi-identifier | a rating history is a fingerprint of a person: share only in aggregate |
+| tickets.csv | ticket_id | direct identifier | record key linking to a customer case: never logged |
+| tickets.csv | text | quasi-identifier | free text can contain names, phone numbers or order ids: scrub with the output-guard patterns before storing or sharing |
+| tickets.csv | category | non-identifying | keep |
+| anomaly_truth.csv | order_id | direct identifier | unique record key: used only to score detectors, never shared |
+| help_center.json | doc_id | non-identifying | public policy identifier: keep |
+| help_center.json | text | non-identifying | public policy text: keep |
+| golden_set.json | question | non-identifying | synthetic test question: keep |
+| golden_set.json | expected_doc_id | non-identifying | keep |
+<!-- END privacy -->
+
+<!-- BEGIN oversight -->
+## Task 6 (iv): human oversight policy
+
+Bands come from the Stage 2 cost sweep (`experiments/cancel_threshold_sweep.csv`, training out-of-fold predictions): the lower boundary **0.41** is the lowest threshold whose expected cost is within 10 percent of the minimum (5783.3 INR per 1,000 orders at the chosen threshold 0.55); the upper boundary **0.88** is the lowest threshold at which at least half of the flagged orders are real cancellations (out-of-fold precision), the point where a human call stops being mostly wasted. Volumes are measured on the test set, per 1,000 orders.
+
+| band | probability range | action | orders per 1,000 | cancellations per 1,000 | cost per 1,000 (INR) |
+|---|---|---|---|---|---|
+| low risk | 0.00 to 0.41 | no action | 676.4214 | 17.9766 | 2157.1906 |
+| medium risk | 0.41 to 0.88 | proactive confirmation message | 304.3478 | 36.7893 | 4013.3779 |
+| high risk | 0.88 to 1.00 | human support call | 19.2308 | 10.8696 | 376.2542 |
+
+Cost uses the Stage 2 cost model (a missed cancellation costs INR 120; an unnecessary confirmation message costs INR 15). A human call is assumed to cost 3 times a message (INR 45); this is an assumption to be replaced with the support team's real figure. Expected cost of the three-band policy: **INR 6546.8 per 1,000 orders**, against INR 5267.6 for the single-threshold flag at 0.55. No band is used to refuse or delay an order: the actions only add a message or a call.
+<!-- END oversight -->
+
 <!-- ANALYSIS: written by me, kept when the script is re-run -->
 
 Retraining rule: Retrain when any model feature shows significant drift (PSI above 0.2) on two consecutive weekly checks, or when the cancel-risk PR-AUC on the latest week of labelled orders falls below twice the positive rate (the release-gate limit), whichever comes first. A PSI between 0.1 and 0.2 triggers a review of the data pipeline but not a retrain, and the new model must pass the same three release gates before it replaces the old one.

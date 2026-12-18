@@ -89,7 +89,7 @@ sweep = pd.read_csv("experiments/cancel_threshold_sweep.csv")
 n_pos = int(train["cancelled"].sum())
 sweep["precision"] = (n_pos - sweep["FN"]) / ((n_pos - sweep["FN"]) + sweep["FP"]).clip(lower=1)
 cmin = float(sweep["cost_per_1000"].min())
-t_low = float(sweep.loc[sweep["cost_per_1000"] <= 1.10 * cmin, "threshold"].min())
+t_low = thr                      # the cost-optimal threshold from Stage 2 starts the medium band
 ok = sweep[sweep["precision"] >= 0.5]
 t_high = float(ok["threshold"].min()) if len(ok) else float(sweep.loc[sweep["precision"].idxmax(), "threshold"])
 if t_high <= t_low:
@@ -112,7 +112,7 @@ print(sweep.loc[sweep.threshold.isin([t_low, thr, t_high]), ["threshold", "cost_
 print(ot.round(2).to_string(index=False)); print(f"three-band policy cost {total / len(test) * 1000:.1f}; single-threshold cost {single:.1f} per 1000")
 over = f"""## Task 6 (iv): human oversight policy
 
-Bands come from the Stage 2 cost sweep (`experiments/cancel_threshold_sweep.csv`, training out-of-fold predictions): the lower boundary **{t_low:.2f}** is the lowest threshold whose expected cost is within 10 percent of the minimum ({cmin:.1f} INR per 1,000 orders at the chosen threshold {thr:.2f}); the upper boundary **{t_high:.2f}** is the lowest threshold at which at least half of the flagged orders are real cancellations (out-of-fold precision), the point where a human call stops being mostly wasted. Volumes are measured on the test set, per 1,000 orders.
+Bands come from the Stage 2 cost sweep (`experiments/cancel_threshold_sweep.csv`, training out-of-fold predictions): the lower boundary **{t_low:.2f}** is the cost-optimal threshold chosen in Stage 2 (minimum expected cost {cmin:.1f} INR per 1,000 orders on the out-of-fold sweep), so the medium band flags exactly the orders the single-threshold flag would; the upper boundary **{t_high:.2f}** is the lowest threshold at which at least half of the flagged orders are real cancellations (out-of-fold precision), the point where a human call stops being mostly wasted. Volumes are measured on the test set, per 1,000 orders.
 
 {md_table(ot)}
 
