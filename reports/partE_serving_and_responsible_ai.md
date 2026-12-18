@@ -201,15 +201,15 @@ Every column of the six generated CSV files and every key of the two JSON files 
 <!-- BEGIN oversight -->
 ## Task 6 (iv): human oversight policy
 
-Bands come from the Stage 2 cost sweep (`experiments/cancel_threshold_sweep.csv`, training out-of-fold predictions): the lower boundary **0.41** is the lowest threshold whose expected cost is within 10 percent of the minimum (5783.3 INR per 1,000 orders at the chosen threshold 0.55); the upper boundary **0.88** is the lowest threshold at which at least half of the flagged orders are real cancellations (out-of-fold precision), the point where a human call stops being mostly wasted. Volumes are measured on the test set, per 1,000 orders.
+Bands come from the Stage 2 cost sweep (`experiments/cancel_threshold_sweep.csv`, training out-of-fold predictions): the lower boundary **0.55** is the cost-optimal threshold chosen in Stage 2 (minimum expected cost 5783.3 INR per 1,000 orders on the out-of-fold sweep), so the medium band flags exactly the orders the single-threshold flag would; the upper boundary **0.88** is the lowest threshold at which at least half of the flagged orders are real cancellations (out-of-fold precision), the point where a human call stops being mostly wasted. Volumes are measured on the test set, per 1,000 orders.
 
 | band | probability range | action | orders per 1,000 | cancellations per 1,000 | cost per 1,000 (INR) |
 |---|---|---|---|---|---|
-| low risk | 0.00 to 0.41 | no action | 676.4214 | 17.9766 | 2157.1906 |
-| medium risk | 0.41 to 0.88 | proactive confirmation message | 304.3478 | 36.7893 | 4013.3779 |
+| low risk | 0.00 to 0.55 | no action | 793.8963 | 23.4114 | 2809.3645 |
+| medium risk | 0.55 to 0.88 | proactive confirmation message | 186.8729 | 31.3545 | 2332.7759 |
 | high risk | 0.88 to 1.00 | human support call | 19.2308 | 10.8696 | 376.2542 |
 
-Cost uses the Stage 2 cost model (a missed cancellation costs INR 120; an unnecessary confirmation message costs INR 15). A human call is assumed to cost 3 times a message (INR 45); this is an assumption to be replaced with the support team's real figure. Expected cost of the three-band policy: **INR 6546.8 per 1,000 orders**, against INR 5267.6 for the single-threshold flag at 0.55. No band is used to refuse or delay an order: the actions only add a message or a call.
+Cost uses the Stage 2 cost model (a missed cancellation costs INR 120; an unnecessary confirmation message costs INR 15). A human call is assumed to cost 3 times a message (INR 45); this is an assumption to be replaced with the support team's real figure. Expected cost of the three-band policy: **INR 5518.4 per 1,000 orders**, against INR 5267.6 for the single-threshold flag at 0.55. No band is used to refuse or delay an order: the actions only add a message or a call.
 <!-- END oversight -->
 
 <!-- ANALYSIS: written by me, kept when the script is re-run -->
