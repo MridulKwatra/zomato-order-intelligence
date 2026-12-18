@@ -94,39 +94,37 @@ One passing run and one deliberately failing run (the training data with one fea
 <!-- END gates -->
 
 <!-- BEGIN drift -->
-
 ## Task 5: drift detection
 
-Reference: `data/train.csv` (9568 rows; 193 with missing weather). Compared with (a) `data/test.csv` (2392 rows; 46 with missing weather) and (b) a shifted copy of the test set. Six numeric inputs are monitored whether or not they are model features (`prep\_time\_min` is excluded from the models because it is unknown at order time, so it is marked "not a model feature"); missing values are ignored. Numeric PSI uses 10 bins with the reference quantiles as edges (duplicate edges dropped, so the bin count is reported; the outer bins are open-ended so shifted values still count; 1e-4 added to empty bins); PSI = sum of (actual share - expected share) x ln(actual share / expected share). Weather PSI is over clear, rain, heavy\_rain and missing. Flags: PSI below 0.1 no drift, 0.1 to 0.2 monitor, above 0.2 significant drift.
+Reference: `data/train.csv` (9568 rows; 193 with missing weather). Compared with (a) `data/test.csv` (2392 rows; 46 with missing weather) and (b) a shifted copy of the test set. Six numeric inputs are monitored whether or not they are model features (`prep_time_min` is excluded from the models because it is unknown at order time, so it is marked "not a model feature"); missing values are ignored. Numeric PSI uses 10 bins with the reference quantiles as edges (duplicate edges dropped, so the bin count is reported; the outer bins are open-ended so shifted values still count; 1e-4 added to empty bins); PSI = sum of (actual share - expected share) x ln(actual share / expected share). Weather PSI is over clear, rain, heavy_rain and missing. Flags: PSI below 0.1 no drift, 0.1 to 0.2 monitor, above 0.2 significant drift.
 
-Shifted copy: distance\_km + 4, and rows of every other weather value (missing included) relabelled heavy\_rain, chosen at random with seed 42, until heavy\_rain is exactly 25 percent of the rows: 184 of 2392 rows were heavy\_rain, so 414 rows were relabelled to reach 598.
+Shifted copy: distance_km + 4, and rows of every other weather value (missing included) relabelled heavy_rain, chosen at random with seed 42, until heavy_rain is exactly 25 percent of the rows: 184 of 2392 rows were heavy_rain, so 414 rows were relabelled to reach 598.
 
 **(a) Test set against the training reference**
 
-|feature|bins used|KS statistic|KS p-value|PSI|flag|
-|-|-|-|-|-|-|
-|items|6|0.0080|0.9996|0.0007|no drift|
-|order\_value\_inr|10|0.0133|0.8861|0.0017|no drift|
-|distance\_km|10|0.0142|0.8471|0.0031|no drift|
-|prep\_time\_min (not a model feature)|10|0.0144|0.8324|0.0030|no drift|
-|rider\_load|5|0.0048|1.0000|0.0009|no drift|
-|promo\_used|1|0.0080|0.9996|0.0000|no drift|
-|weather (clear, rain, heavy\_rain, missing)|4|nan|nan|0.0007|no drift|
+| feature | bins used | KS statistic | KS p-value | PSI | flag |
+|---|---|---|---|---|---|
+| items | 6 | 0.0080 | 0.9996 | 0.0007 | no drift |
+| order_value_inr | 10 | 0.0133 | 0.8861 | 0.0017 | no drift |
+| distance_km | 10 | 0.0142 | 0.8471 | 0.0031 | no drift |
+| prep_time_min (not a model feature) | 10 | 0.0144 | 0.8324 | 0.0030 | no drift |
+| rider_load | 5 | 0.0048 | 1.0000 | 0.0009 | no drift |
+| promo_used | 1 | 0.0080 | 0.9996 | 0.0000 | no drift |
+| weather (clear, rain, heavy_rain, missing) | 4 | nan | nan | 0.0007 | no drift |
 
 **(b) Shifted test set against the training reference**
 
-|feature|bins used|KS statistic|KS p-value|PSI|flag|
-|-|-|-|-|-|-|
-|items|6|0.0080|0.9996|0.0007|no drift|
-|order\_value\_inr|10|0.0133|0.8861|0.0017|no drift|
-|distance\_km|10|0.6178|0.0000|4.8945|significant drift|
-|prep\_time\_min (not a model feature)|10|0.0144|0.8324|0.0030|no drift|
-|rider\_load|5|0.0048|1.0000|0.0009|no drift|
-|promo\_used|1|0.0080|0.9996|0.0000|no drift|
-|weather (clear, rain, heavy\_rain, missing)|4|nan|nan|0.2326|significant drift|
+| feature | bins used | KS statistic | KS p-value | PSI | flag |
+|---|---|---|---|---|---|
+| items | 6 | 0.0080 | 0.9996 | 0.0007 | no drift |
+| order_value_inr | 10 | 0.0133 | 0.8861 | 0.0017 | no drift |
+| distance_km | 10 | 0.6178 | 0.0000 | 4.8945 | significant drift |
+| prep_time_min (not a model feature) | 10 | 0.0144 | 0.8324 | 0.0030 | no drift |
+| rider_load | 5 | 0.0048 | 1.0000 | 0.0009 | no drift |
+| promo_used | 1 | 0.0080 | 0.9996 | 0.0000 | no drift |
+| weather (clear, rain, heavy_rain, missing) | 4 | nan | nan | 0.2326 | significant drift |
 
-Acceptance check: the shifted distance\_km PSI is 4.895 (above 0.2) and the largest PSI in the unshifted comparison is 0.003 (not above 0.2).
-
+Acceptance check: the shifted distance_km PSI is 4.895 (above 0.2) and the largest PSI in the unshifted comparison is 0.003 (not above 0.2).
 <!-- END drift -->
 
 <!-- BEGIN fairness -->
@@ -214,7 +212,9 @@ Cost uses the Stage 2 cost model (a missed cancellation costs INR 120; an unnece
 
 <!-- ANALYSIS: written by me, kept when the script is re-run -->
 
-Retraining rule: Retrain when any model feature shows significant drift (PSI above 0.2) on two consecutive weekly checks, or when the cancel-risk PR-AUC on the latest week of labelled orders falls below twice the positive rate (the release-gate limit), whichever comes first. A PSI between 0.1 and 0.2 triggers a review of the data pipeline but not a retrain, and the new model must pass the same three release gates before it replaces the old one.
+**What the table shows.** On the unshifted test set every feature has a PSI of at most 0.003 and a KS p-value near 1, so the test data match the training reference and the monitor raises no false alarms. After the simulated shift (distance_km increased by 4 km, and 25% of orders relabelled to heavy_rain) the monitor flags exactly the two features I changed: distance_km (PSI 4.895, KS statistic 0.618) and weather (PSI 0.233). The other features stay below 0.01. prep_time_min is monitored but is not a model feature, so a change there would not affect predictions directly. With 10 quantile bins on 9,568 reference rows, the PSI noise floor is about 0.003, so a value above 0.2 is far outside noise.
+
+**Retraining rule.** I would retrain when any model feature has a PSI above 0.2 on two consecutive weekly checks, or immediately if one exceeds 1.0, as distance_km did here, since the models extrapolate poorly beyond the distances they were trained on. A PSI between 0.1 and 0.2 triggers a review but not a retrain. A retrained model replaces the old one only if the release gates pass.
 
 **Finding.** At the saved threshold of 0.55 the flag is not evenly spread across cities. Mumbai has the highest selection rate (0.242) and Delhi the lowest (0.187), so the selection ratio is 0.772, below the 0.80 guideline, and the flag is raised. The demographic parity difference is 0.055 and the equal-opportunity difference is 0.139 (TPR from 0.585 in Pune to 0.724 in Mumbai). Mumbai also has the highest false positive rate (0.214), so its customers receive the most unnecessary confirmation messages.
 
