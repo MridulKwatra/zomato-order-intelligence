@@ -77,8 +77,8 @@ pip install -r requirements.txt
 | 10 | `PYTHONPATH=. python scripts/partD_retrieval_eval.py` | rank table and Hit Rate at 3 / MRR for four retrievers (hybrid with re-ranking best: MRR 0.8631) |
 | 11 | `PYTHONPATH=. python scripts/partD_rag_guardrail.py` | grounded answer with sources; out-of-scope question refused with the specified text; threshold 0.30 |
 | 12 | `PYTHONPATH=. python scripts/partD_guardrails.py` | input-guard and output-guard tables (email, card number masked, link removed) |
-| 13 | `PYTHONPATH=. python scripts/partD_triage.py` | ticket triage: zero-shot accuracy 0.54, few-shot 0.90 (slow on CPU, over 30 minutes) |
-| 14 | `PYTHONPATH=. python scripts/partD_evaluate.py` | judge scores per dimension; judge versus human grades: mean absolute difference 1.250 (slow) |
+| 13 | `PYTHONPATH=. python scripts/partD_triage.py` | ticket triage: zero-shot accuracy 0.540, few-shot 0.900, 0 invalid outputs (slow on CPU, about one hour) |
+| 14 | `PYTHONPATH=. python scripts/partD_evaluate.py` | judge scores per dimension; judge versus human grades: mean absolute difference 1.250 in the run analysed in the report (a fresh-clone re-run gave 1.625; see the note below) (slow, about 20 minutes) |
 | 15 | `PYTHONPATH=. python scripts/partE_serving_report.py` | API, packaging and gate sections written to the Part E report |
 | 16 | `PYTHONPATH=. python tests/api_checks.py` | ALL API CHECKS PASSED (API equals offline predictions, 422 on invalid body, injection refused) |
 | 17 | `PYTHONPATH=. python scripts/partE_simulate_load.py` | 200 requests; P50, P95, P99 latency; 20 sample log lines without request data |
@@ -90,6 +90,8 @@ pip install -r requirements.txt
 | 23 | `PYTHONPATH=. python scripts/partE_freeze.py` | prints the pinned package versions used for requirements.txt |
 
 Steps 1 to 12 and 15 to 23 take about 15 minutes in total on a CPU runtime (the ETA search and the guardrail run take the longest); steps 13 and 14 run the local language model and take much longer. Re-running a script regenerates its own section of a report and keeps the analysis text written below its marker line.
+
+**Run-to-run variation.** Everything except the small language model reproduces exactly: data, cleaning, models (same model hashes and metrics), retrieval, guardrails, gates and drift. The 0.5B model's generated text and judge scores can differ slightly between runs on different machines, even with greedy decoding, because of floating-point differences between CPUs. Ticket triage reproduced exactly (0.540 and 0.900), but in a fresh-clone re-run the judge's mean accuracy score was 2.81 instead of 2.94, and the mean absolute difference between my hand grades and the judge was 1.625 (50.0% within one point) instead of 1.250 (62.5%). The report keeps, and its analysis discusses, the run with 1.250.
 
 ## Run the API
 
