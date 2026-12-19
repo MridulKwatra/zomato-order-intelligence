@@ -181,4 +181,16 @@ Three test orders. For each, base value + sum of the SHAP values equals the raw 
 
 <!-- ANALYSIS: written by me, kept when the script is re-run -->
 
-(write your own analysis here)
+**Why accuracy is the wrong measure (Task 9).** Only 6.5 percent of orders are cancelled, so a classifier that never predicts a cancellation is 93.4 percent accurate on the test set while catching nothing. The no-skill PR-AUC equals the positive rate (0.0656), which is the number every model has to beat.
+
+**Leakage (Task 10).** Adding refund_issued and delivery_time_min to a plain logistic regression raised the test ROC-AUC to 0.9976. That is too good to be real: refund_issued equals 1 for every cancelled order and both columns are only known after the outcome, so I excluded them. prep_time_min stays excluded for the same reason as in Stage 1, and rider_load stays because dispatch can see it when the order is placed.
+
+**Threshold and imbalance (Tasks 11 and 12).** At 0.5 the plain logistic regression has precision 0.636 but finds only 14 of 157 cancellations (recall 0.089). Class weights lift recall to 0.720 and find 113, at the price of 583 false alarms (precision 0.162). In cross-validation the five approaches are within 0.0182 PR-AUC of each other (0.2458 to 0.2640), and XGBoost is ahead of the runner-up by only 0.0019, far less than one fold standard deviation (0.0334). I chose XGBoost because it has the highest mean PR-AUC and the best F1, but the data do not separate it from logistic regression. SMOTE gave no gain over class weights (0.2517 against 0.2516), so I would use the simpler class-weight approach unless a larger sample showed otherwise.
+
+**Tree and overfitting (Task 13).** The unpruned tree reaches depth 24 and a training PR-AUC of 1.000 but only 0.0845 on the test set, so it memorised the training data. Pruning to depth 4 with at least 50 orders per leaf gives 0.203 on training and 0.207 on the test set (no gap). It splits on distance, cash on delivery, rider load and order value, the same factors the SHAP ranking highlights. Every leaf of the pruned tree predicts "not cancelled" at the default 0.5, so it is useful for reading the rules, not for flagging orders.
+
+**Business-cost threshold (Task 14).** A missed cancellation costs INR 120 and an unnecessary confirmation INR 15, so the cheapest threshold is 0.55 (out-of-fold cost INR 5,783 per 1,000 orders), not 0.5. On the test set it costs INR 5,268 per 1,000 against 5,644 at 0.5, 7,876 if nothing is flagged and 14,015 if everything is flagged, a saving of about 33 percent against flagging nothing. The cost curve is flat between 0.50 and 0.70 (5,783 to 5,898), so the exact choice matters less than moving away from 0.5 and from the extremes. At 0.55 precision is 0.205 and recall 0.643: about one flag in five is a real cancellation, which is acceptable only because a miss costs eight times more.
+
+**Explanation (Task 15).** The largest average SHAP effects come from rider_load (0.505), order_value_inr (0.466), distance_km (0.464), payment_mode_cod (0.434) and promo_used (0.248). The highest-risk order is pushed up by distance, a long distance in heavy rain and cash payment; the lowest-risk order is pulled down by a large basket value and a low rider load. SHAP explains what the model uses, not what causes cancellations, and the data are synthetic.
+
+**Limits.** The test set holds only 157 cancellations, so precision and recall carry visible noise, and the PR-AUC of 0.322 is about five times the no-skill level, a useful ranking but not a precise predictor.
